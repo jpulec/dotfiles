@@ -39,14 +39,19 @@ run_bootstrap() {
     sudo pacman -S --needed --noconfirm \
       bat \
       direnv \
+      entr \
+      fd \
       fish \
       fzf \
       git \
       github-cli \
+      htop \
+      jq \
       man-db \
       neovim \
       ripgrep \
       tmux \
+      tree \
       unzip \
       zoxide
 
@@ -70,19 +75,29 @@ run_bootstrap() {
     retry_apt sudo apt-get install -y -qq \
       bat \
       direnv \
+      entr \
+      fd-find \
       fish \
       fzf \
       git \
       gh \
+      htop \
+      jq \
       man-db \
       ripgrep \
       tmux \
+      tree \
       unzip \
       zoxide
 
     # bat is installed as batcat on Ubuntu - symlink it
     if command -v batcat >/dev/null 2>&1 && ! command -v bat >/dev/null 2>&1; then
         sudo ln -sf "$(command -v batcat)" /usr/local/bin/bat
+    fi
+
+    # fd is installed as fdfind on Ubuntu - symlink it
+    if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
+        sudo ln -sf "$(command -v fdfind)" /usr/local/bin/fd
     fi
 
     # Install Neovim via AppImage (Ubuntu repos have old version)
