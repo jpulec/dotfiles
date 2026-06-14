@@ -1,23 +1,29 @@
+-- Single source of truth for LSP servers: maps each lspconfig server name
+-- (passed to vim.lsp.enable) to its Mason package name (passed to
+-- mason-tool-installer's ensure_installed; see lsp/init.lua). Driving both the
+-- "enable" and "install" lists from one table is what stops a server from being
+-- enabled but never installed -- the drift that leaves it silently failing to
+-- spawn. Use false for a server provided outside Mason (e.g. via rustup).
 local servers = {
-	"bashls",
-	--"biome",
-	"dockerls",
-	"graphql",
-	--"harper_ls",
-	"html",
-	"hyprls",
-	"jsonls",
-	"lua_ls",
-	"oxlint",
-	"prismals",
-	"pylsp",
-	"rust_analyzer",
-	"sqlls",
-	"tailwindcss",
-	"terraformls",
-	--"ts_ls",
-	"tsgo",
-	"yamlls",
+	bashls = "bash-language-server",
+	-- biome = "biome",
+	dockerls = "dockerfile-language-server",
+	graphql = "graphql-language-service-cli",
+	-- harper_ls = "harper-ls",
+	html = "html-lsp",
+	hyprls = "hyprls",
+	jsonls = "json-lsp",
+	lua_ls = "lua-language-server",
+	oxlint = "oxlint",
+	prismals = "prisma-language-server",
+	pylsp = "python-lsp-server",
+	rust_analyzer = "rust-analyzer",
+	sqlls = "sqlls",
+	tailwindcss = "tailwindcss-language-server",
+	terraformls = "terraform-ls",
+	-- ts_ls = "typescript-language-server",
+	tsgo = "tsgo",
+	yamlls = "yaml-language-server",
 }
 
 local M = {}
@@ -177,8 +183,22 @@ function M.setup()
 	})
 
 	-- 2) enable whichever servers you want; Neovim will auto-merge lsp/<server>.lua from rtp
-	for _, server in pairs(servers) do
+	for server in pairs(servers) do
 		vim.lsp.enable(server)
 	end
 end
+
+-- Mason package names for every Mason-managed server above, consumed by
+-- mason-tool-installer's ensure_installed (see lsp/init.lua). Servers set to
+-- false (installed outside Mason) are skipped.
+function M.mason_packages()
+	local packages = {}
+	for _, package in pairs(servers) do
+		if package then
+			table.insert(packages, package)
+		end
+	end
+	return packages
+end
+
 return M

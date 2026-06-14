@@ -1,0 +1,40 @@
+{{ if eq .chezmoi.os "linux" -}}
+#!/bin/sh
+# Install the Neovim LSP servers (and other Mason tools) declared in the config.
+#
+# Companion to run_once_after_install-nvim-plugins.sh: that script installs
+# plugins via Lazy, this one installs the Mason-managed binaries the LSP config
+# enables, so a freshly provisioned machine gets working language servers instead
+# of "Spawning language server ... failed" errors.
+#
+# This is run_onchange (not run_once) and keyed on the hash below, so it re-runs
+# whenever the server list changes.
+# server list hash: {{ include "private_dot_config/nvim/lua/user/plugins/lsp/configs.lua" | sha256sum }}
+
+if ! command -v nvim >/dev/null 2>&1; then
+    echo "Neovim not installed, skipping LSP server installation"
+    exit 0
+fi
+
+# Mirror the plugin bootstrap: under Coder, skip the blocking install. The
+# mason-tool-installer run_on_start hook installs the servers on first nvim
+# launch, the same way Lazy auto-installs plugins there.
+if [ -n "$CODER_AGENT_TOKEN" ]; then
+    echo "Running under Coder, skipping blocking Mason install (servers install on first nvim launch)"
+    exit 0
+fi
+
+echo "Installing Neovim LSP servers via Mason..."
+
+# Ensure the plugins (mason, mason-tool-installer) are present before invoking
+# their commands. Harmless no-op if the plugin bootstrap already installed them;
+# needed on machines where this script is new but the plugin bootstrap already ran.
+nvim --headless "+Lazy! install" "+qa"
+
+# :MasonToolsInstallSync installs every missing tool and blocks until done; it is
+# purpose-built for headless use. Bounded so a stuck download can't hang the apply.
+timeout 600 nvim --headless "+MasonToolsInstallSync" "+qa" \
+    || echo "Mason install did not finish cleanly; missing servers will be retried on next nvim launch"
+
+echo "Neovim LSP servers installed"
+{{ end -}}
