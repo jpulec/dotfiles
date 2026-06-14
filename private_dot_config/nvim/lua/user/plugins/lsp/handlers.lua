@@ -28,6 +28,17 @@ M.setup = function()
 			if not client then
 				return
 			end
+
+			-- Semantic tokens re-highlight the buffer on every change, stacking on
+			-- top of treesitter and causing insert-mode typing lag. Treesitter
+			-- already provides highlighting, so drop the redundant LSP layer.
+			-- Scheduled stop tears down the highlighter if it already attached this
+			-- tick (autocmd order vs. Neovim's built-in LspAttach is not guaranteed).
+			client.server_capabilities.semanticTokensProvider = nil
+			vim.schedule(function()
+				pcall(vim.lsp.semantic_tokens.stop, bufnr, client.id)
+			end)
+
 			-- 🔧 tsgo: it advertises textDocument.codeAction, but not codeActionProvider
 			if client.name == "tsgo" and client.server_capabilities.codeActionProvider == nil then
 				-- simplest: just tell Neovim "yes, this server supports code actions"
