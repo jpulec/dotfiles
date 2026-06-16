@@ -49,20 +49,52 @@
         "SLACK_MCP_XOXP_TOKEN": "{env:SLACK_MCP_XOXP_TOKEN}"
       },
       "enabled": true
+    },
+    "playwright": {
+      "type": "local",
+      "command": ["npx", "-y", "@playwright/mcp@latest"],
+      "enabled": true
+    },
+    "doppler": {
+      "type": "local",
+      "command": ["npx", "-y", "@dopplerhq/mcp-server@latest", "--read-only"],
+      "enabled": true
+    },
+    "context7": {
+      "type": "local",
+      "command": ["npx", "-y", "@upstash/context7-mcp@latest"],
+      "enabled": true
+    },
+    "chrome-devtools": {
+      "type": "local",
+      "command": ["npx", "-y", "chrome-devtools-mcp@latest"],
+      "enabled": true
+    },
+    "google-sheets": {
+      "type": "local",
+      "command": ["uvx", "mcp-google-sheets@latest"],
+      "environment": {
+        "CREDENTIALS_PATH": "{env:GOOGLE_SHEETS_CREDENTIALS_PATH}",
+        "TOKEN_PATH": "{env:GOOGLE_SHEETS_TOKEN_PATH}"
+      },
+      "enabled": true
     }
   },
   "tools": {
-    "github_*": false
+    "github_*": false,
+    "doppler_*": false
   },
   "agent": {
     "build": {
       "tools": {
-        "github_*": true
+        "github_*": true,
+        "doppler_*": true
       }
     },
     "plan": {
       "tools": {
-        "github_*": true
+        "github_*": true,
+        "doppler_*": true
       }
     }
   },
@@ -94,6 +126,7 @@
       "gh issue view*": "allow",
       "gh pr checks*": "allow",
       "gh pr diff*": "allow",
+      "gh pr list*": "allow",
       "gh pr view*": "allow",
       "gh release view*": "allow",
       "gh repo view*": "allow",
