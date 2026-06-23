@@ -2,6 +2,45 @@
   "$schema": "https://opencode.ai/config.json",
   "layout": "stretch",
   "snapshot": false,
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (local)",
+      "options": {
+        "baseURL": "http://localhost:11434/v1"
+      },
+      "models": {
+        "qwen3-coder:30b": {
+          "name": "Qwen3-Coder 30B-A3B (local)",
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          }
+        },
+        "qwen3:8b": {
+          "name": "Qwen3 8B (local, lighter / low-RAM)",
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          }
+        },
+        "llama3.2:3b": {
+          "name": "Llama 3.2 3B (local, fastest)",
+          "limit": {
+            "context": 16384,
+            "output": 4096
+          }
+        },
+        "gpt-oss:20b": {
+          "name": "gpt-oss 20B (local, capable but reasoning = slow on CPU)",
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          }
+        }
+      }
+    }
+  },
   "mcp": {
     "sentry": {
       "type": "remote",
@@ -95,6 +134,25 @@
       "tools": {
         "github_*": true,
         "doppler_*": true
+      }
+    },
+    "local": {
+      "description": "Offline/local agent: core tools only, MCP disabled, for fast local-model inference on CPU.",
+      "mode": "primary",
+      "model": "ollama/llama3.2:3b",
+      "tools": {
+        "sentry_*": false,
+        "github_*": false,
+        "linear_*": false,
+        "cloudwatch_*": false,
+        "clickhouse_*": false,
+        "slack_*": false,
+        "doppler_*": false,
+        "context7_*": false,
+        "google-sheets_*": false,
+        "task": false,
+        "webfetch": false,
+        "websearch": false
       }
     }
   },

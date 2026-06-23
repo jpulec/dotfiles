@@ -9,9 +9,29 @@
 - Use collaborative directness in tone (`we should`, `recommended`) instead of rigid or absolute phrasing.
 - For bug work, include reproducible steps, expected result, actual result, and a concrete error example when available.
 
+# AI Attribution
+
+Any externally visible text an agent writes on my behalf must be clearly marked as AI-generated, so readers don't mistake it for something I wrote myself. This applies regardless of the tool used to post it (`gh`, Linear tools, direct API calls).
+
+- **Applies to:** GitHub PR descriptions, PR/issue comments, review replies, and release notes; Linear issues, comments, and status updates; any other text posted to a shared system where the author shows as me.
+- **Footer:** end the text with this line, separated by a blank line (add a `---` divider first where markdown renders):
+
+  > *Written by an AI agent (opencode) on behalf of @jpulec.*
+
+- **Commits:** instead of a footer, add a trailer to agent-authored commit messages:
+
+  ```
+  Assisted-by: opencode (AI agent)
+  ```
+
+- Put the marker at the very end; don't bury it mid-text or skip it because I lightly edited the draft. When in doubt, include it.
+- **Exempt:** code, local files, and session output addressed only to me.
+
 # Task Tracking (Linear)
 
-When a session begins what looks like a real task (bug fix, feature, refactor, config change — anything that will produce actual work product), propose tracking it in Linear before starting the work:
+This applies only to professional work. In practice that means sessions whose working directory is under `~/Dev/Anything/` (the **Anything** team's projects) — if the cwd is outside that tree, skip Linear entirely and don't even ask, regardless of how "real" the task looks.
+
+When a qualifying session begins what looks like a real task (bug fix, feature, refactor, config change — anything that will produce actual work product), propose tracking it in Linear before starting the work:
 
 1. **Ask first.** Confirm with me that this session warrants a Linear issue before searching for or creating one. Never create an issue unprompted. If I decline, skip Linear for the rest of the task.
 2. **Search.** Once confirmed, look for an existing relevant issue (search by keywords from the task; also check open issues assigned to me). Also search the repo's open GitHub PRs (`gh pr list`, `gh search prs`) for in-flight or overlapping work, and call out anything that conflicts before starting.
@@ -115,6 +135,30 @@ When creating a PR, always assign me unless told otherwise: `gh pr create --assi
 ## AWS
 
 The AWS CLI (`aws`) is available, but it has no default credentials. You **must** pass `--profile <name>` on every invocation, otherwise the call will fail with a credentials error. If you don't know which profile to use, ask before running the command rather than guessing.
+
+# Searching Past opencode Sessions
+
+If I ask to find or recall something from a previous opencode session, the canonical store is a SQLite database at `~/.local/share/opencode/opencode.db`. Query it with the built-in CLI rather than raw `sqlite3`:
+
+```
+opencode db "SELECT id, title, directory FROM session ORDER BY time_updated DESC LIMIT 20" --format json
+```
+
+Schema essentials:
+
+- `session` — one row per session: `id`, `slug`, `title`, `directory` (cwd it ran in), `project_id`, `parent_id` (set on subagent sessions), `model`, `cost`, token counts. Timestamps (`time_created`, `time_updated`) are epoch **milliseconds**.
+- `message` — `session_id` plus a `data` JSON column; role is at `json_extract(data, '$.role')`.
+- `part` — message content, `data` JSON column with `$.type` (`text`, `reasoning`, `tool`, `patch`, ...); prose lives at `$.text` on `text` parts.
+
+Typical "when did we discuss X" search:
+
+```
+opencode db "SELECT s.title, s.directory, datetime(s.time_updated/1000, 'unixepoch') FROM part p JOIN session s ON s.id = p.session_id WHERE p.data LIKE '%search term%' AND json_extract(p.data, '$.type') = 'text' GROUP BY s.id ORDER BY s.time_updated DESC LIMIT 10"
+```
+
+Other useful commands: `opencode session list`, `opencode export <sessionID>` (full session as JSON), `opencode stats` (usage/cost).
+
+Don't grep `~/.local/share/opencode/storage/` for messages — that's the pre-SQLite JSON tree and is stale except for `session_diff/`.
 
 # Chezmoi Conventions
 
