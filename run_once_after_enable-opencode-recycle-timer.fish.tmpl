@@ -1,0 +1,7 @@
+{{ if eq .chezmoi.os "linux" -}}
+#!/usr/bin/env fish
+
+echo "Enabling opencode-recycle timer..."
+systemctl --user daemon-reload
+systemctl --user enable --now opencode-recycle.timer
+{{ end -}}

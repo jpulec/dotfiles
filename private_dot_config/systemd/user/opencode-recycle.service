@@ -1,0 +1,6 @@
+[Unit]
+Description=Recycle opencode server when idle to reclaim leaked memory
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/opencode-recycle.fish
