@@ -36,7 +36,10 @@ When a qualifying session begins what looks like a real task (bug fix, feature, 
 1. **Ask first.** Confirm with me that this session warrants a Linear issue before searching for or creating one. Never create an issue unprompted. If I decline, skip Linear for the rest of the task.
 2. **Search.** Once confirmed, look for an existing relevant issue (search by keywords from the task; also check open issues assigned to me). Also search the repo's open GitHub PRs (`gh pr list`, `gh search prs`) for in-flight or overlapping work, and call out anything that conflicts before starting.
 3. **Create if missing.** If nothing relevant exists, create an issue in the **Anything** team with a concise title and a description noting it tracks this opencode session, plus the repo/worktree it concerns.
-4. **Claim it.** Assign the issue to me and move it to In Progress (or the team's equivalent started state).
+4. **Claim it.** Assign the issue to me and move it to **In Progress** (see Status lifecycle below).
+5. **Link the PR.** When you open a GitHub PR for this work, reference the issue so Linear auto-links it: include the issue identifier (e.g. `CRE-123`) in the PR title or description. Default to a closing magic word — `Fixes CRE-123` — so merging the PR closes the issue. A branch named with the issue ID (e.g. `feature/cre-123-...`) also links it.
+
+**Status lifecycle.** The Anything team flows `Backlog → Todo → In Progress → In Review → Done`, with `Canceled`/`Duplicate` as off-ramps. opencode sets status exactly once — to *In Progress* at claim time (step 4). Linear's GitHub integration owns the rest: the linked PR moves the issue to *In Review*, and `Fixes CRE-123` on merge moves it to *Done*. Don't set *In Review* or *Done* by hand, and don't otherwise fight the integration. After the initial claim, only change status when I explicitly ask (e.g. *Canceled*, *Duplicate*, or back to *Todo*); when a session ends without merging, leave the issue untouched.
 
 Rules of thumb:
 
@@ -51,6 +54,16 @@ Rules of thumb:
 - Favor concrete fixes over speculative abstractions. Add indirection only when it solves a real repeated problem.
 - Keep naming explicit and boring. Prioritize clarity over cleverness.
 - If an upstream implementation already solves the same problem, align with it rather than inventing a new variant.
+
+## Libraries Over Custom Code
+
+Reaching for a well-established library should be the default instinct, not the last resort. For common problems a popular library is almost always the right call: it's battle-tested, handles edge cases a fresh implementation will miss, and spares us from owning code that isn't our actual problem. Writing it ourselves is frequently the wrong choice — don't default to it.
+
+- **Look for a library first.** When the task is a recognizable, common problem — date/time math, parsing, validation, retries/backoff, slugs, CSV, crypto, globbing, and the like — assume a good solution already exists and find it before hand-rolling one. If you're unsure what's standard, suggest candidates instead of silently writing custom code.
+- **Prefer the established, maintained option,** and align with whatever the project or its ecosystem already uses.
+- **Treat edge-case-heavy domains as a hard signal to use a library** — timezones, unicode, parsing, security/crypto, protocol correctness. Naive implementations break exactly here.
+- **Custom code is still right when** the problem is genuinely trivial (a clear one-liner not worth a dependency), the available libraries are unmaintained or low quality, or a dependency adds real risk (supply chain, heavy footprint, license). When you hand-roll something a library could do, say why.
+- **Propose before adding.** A new dependency can exceed the agreed scope (see Scope Discipline) — recommend the library and the reasoning, and confirm before pulling it in when the change is non-trivial.
 
 ## Comments
 
@@ -114,6 +127,10 @@ The important consequence: **all worktrees share a single stash, reflog, and ind
 - Before popping, run `git stash list` and grep for your message to find the right ref instead of assuming `stash@{0}`.
 - If you can avoid stashing entirely (e.g. by committing a WIP commit on the branch and resetting later), prefer that — it's worktree-local and immune to this class of bug.
 
+## Commits
+
+- **Never pass `--no-verify` to `git commit`** unless I explicitly ask. If hooks fail, fix the underlying issue and commit again; don't bypass hooks to work around a failure.
+
 # Available Tools
 
 You have access to a number of command line tools that you can call such as:
@@ -132,9 +149,19 @@ You have github access via the github CLI (`gh`). Most of the time, if you get a
 
 When creating a PR, always assign me unless told otherwise: `gh pr create --assignee jpulec`.
 
+When the PR is for work tracked in Linear, reference the issue (e.g. `Fixes CRE-123`) in the title or description so Linear auto-links and closes it on merge — see Task Tracking (Linear).
+
 ## AWS
 
 The AWS CLI (`aws`) is available, but it has no default credentials. You **must** pass `--profile <name>` on every invocation, otherwise the call will fail with a credentials error. If you don't know which profile to use, ask before running the command rather than guessing.
+
+## Sandbox Constraints
+
+The opencode sandbox denies `sudo` outright (it is on the permission deny list, not a password prompt). Any command requiring root will fail silently or with a permission error. When a task requires privileged access:
+
+- Do not attempt `sudo`; it will not work.
+- Provide the exact command(s) for me to run myself, with a brief explanation of what each does.
+- Continue with the non-privileged portions of the task in parallel where possible.
 
 # Searching Past opencode Sessions
 
@@ -217,4 +244,4 @@ try {
 
 ## Packages
 
-- Don't be too afraid to use a package. Especially for very common behavior like transforms and string manipulation you might find in a package like `es-toolkit` or `lodash`
+This is the JS/TS instance of **Libraries Over Custom Code** above, and it applies even to small utilities. Prefer `es-toolkit` (or `lodash`) for transforms, string manipulation, and other common helpers instead of writing your own, and match whatever the project already depends on.

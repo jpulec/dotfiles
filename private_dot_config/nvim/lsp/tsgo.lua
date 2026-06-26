@@ -21,8 +21,16 @@ local inlay_hint_preferences = {
 	enumMemberValues = { enabled = true },
 }
 
+-- Pin to the Mason-managed binary instead of a bare "tsgo". direnv puts each
+-- repo's node_modules/.bin on PATH, so a bare name resolves to whatever
+-- @typescript/native-preview that project happens to pin -- often a stale,
+-- crash-prone build -- and the resolved server then varies per worktree. The
+-- editor language service is decoupled from build-time tsc, so we keep it on
+-- one current Mason build everywhere.
+local tsgo_bin = vim.fn.stdpath("data") .. "/mason/bin/tsgo"
+
 return {
-	cmd = { "tsgo", "--lsp", "--stdio" },
+	cmd = { tsgo_bin, "--lsp", "--stdio" },
 	filetypes = {
 		"javascript",
 		"javascriptreact",
