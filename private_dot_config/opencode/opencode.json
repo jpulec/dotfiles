@@ -73,7 +73,7 @@
     },
     "cloudwatch": {
       "type": "local",
-      "command": ["uvx", "awslabs.cloudwatch-mcp-server@latest"],
+      "command": ["uvx", "awslabs.cloudwatch-mcp-server@0.1.4"],
       "enabled": true
     },
     "clickhouse": {
@@ -83,11 +83,11 @@
     },
     "slack": {
       "type": "local",
-      "command": ["npx", "-y", "slack-mcp-server@latest", "--transport", "stdio"],
+      "command": ["npx", "-y", "slack-mcp-server@1.3.0", "--transport", "stdio"],
       "environment": {
         "SLACK_MCP_XOXP_TOKEN": "{env:SLACK_MCP_XOXP_TOKEN}"
       },
-      "enabled": true
+      "enabled": false
     },
     "playwright": {
       "type": "local",
@@ -96,13 +96,13 @@
     },
     "doppler": {
       "type": "local",
-      "command": ["npx", "-y", "@dopplerhq/mcp-server@latest", "--read-only"],
+      "command": ["npx", "-y", "@dopplerhq/mcp-server@1.0.5", "--read-only"],
       "enabled": true
     },
     "context7": {
       "type": "local",
-      "command": ["npx", "-y", "@upstash/context7-mcp@latest"],
-      "enabled": true
+      "command": ["npx", "-y", "@upstash/context7-mcp@3.2.2"],
+      "enabled": false
     },
     "chrome-devtools": {
       "type": "local",
@@ -111,12 +111,12 @@
     },
     "google-sheets": {
       "type": "local",
-      "command": ["uvx", "mcp-google-sheets@latest"],
+      "command": ["uvx", "mcp-google-sheets@0.6.3"],
       "environment": {
         "CREDENTIALS_PATH": "{env:GOOGLE_SHEETS_CREDENTIALS_PATH}",
         "TOKEN_PATH": "{env:GOOGLE_SHEETS_TOKEN_PATH}"
       },
-      "enabled": true
+      "enabled": false
     }
   },
   "tools": {

@@ -10,6 +10,10 @@ RestartSec=2
 # Soft cap so a leaked cgroup gets reclaimed under pressure instead of starving
 # the host. Intentionally not MemoryMax, which would OOM-kill active sessions.
 MemoryHigh=12G
+# Bound swap so a runaway session can't monopolize the shared swap pool: in the
+# 2026-06-26 OOM cascade opencode held ~14 GiB swap while Chrome exhausted RAM,
+# so oomd killed Chrome and then foot-server x4. MemoryHigh alone doesn't cap swap.
+MemorySwapMax=4G
 Environment=OP_ACCOUNT={{ .op_account }}
 Environment=BASH_ENV={{ .chezmoi.homeDir }}/.config/opencode/fnm-init.sh
 Environment=OPENCODE_EXPERIMENTAL_OXFMT=true

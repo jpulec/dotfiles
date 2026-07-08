@@ -63,6 +63,11 @@ abbr --add dcstart "docker-compose up --detach --wait && docker-compose run --rm
 abbr --add dcbstart "docker-compose up --detach --build && docker-compose run --rm --workdir=/app api yarn turbo run --filter=@createinc/flux-api --env-mode=loose seed:run"
 abbr --add dcbs "docker-compose build && docker-compose run --rm --workdir=/app api yarn turbo run --filter=@createinc/flux-api --env-mode=loose seed:run"
 
+# Anyone dev server. Default to skipping the slow (~6m) e2b sandbox template
+# build; it resolves the shared `base-<tier>:branch--anyone` instead. Use plain
+# `yarn anyone` (or `yarn anyone --docker`) when you need a locally-built template.
+abbr --add ya 'yarn anyone --skip-build-templates'
+
 # Standard shell command abbreviations
 
 # Processes aliases

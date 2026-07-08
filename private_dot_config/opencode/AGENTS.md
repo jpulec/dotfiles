@@ -2,6 +2,7 @@
 
 - Prefer writing abbreviations over aliases, as they basically have the same effect, except that they make more sense in the shell history, or if I ever have other people read my commands as I'm typing them.
 - When writing things like fish or bash scripts, you should generally prefer long names, i.e. (`--help` over `-h`) since short names are really only designed for use when a user is running a command interactively, and long names are more readable when viewing a script with fresh eyes.
+- The Bash tool executes commands in **bash**, not fish. Never use fish-specific syntax (`set`, `$var[1]`, `string`, `path`, `begin`/`end`, etc.) in Bash tool calls — use POSIX/bash equivalents instead. Fish syntax is only appropriate when writing `.fish` script files.
 
 # Communication Style
 
@@ -138,7 +139,12 @@ You have access to a number of command line tools that you can call such as:
 - `ast-grep`
 - `ripgrep`
   - You should almost always use this instead of `grep`
+  - Bash-invoked `rg` inherits `~/.ripgreprc`, which sets `--max-columns=150 --max-columns-preview` and silently truncates long lines (minified files, long JSON), so the output you read can be corrupted or misleading. Prefer the Grep tool (it ignores `.ripgreprc`); if you must run `rg` in bash over long lines, pass `--max-columns=0`.
 - `fastmod`
+
+## Glob limitations
+
+The Glob tool does not traverse hidden directories (any path component starting with `.`, e.g. `.github/`, `.config/`, `.ssh/`). When you need to find files inside a hidden directory, use `bash` with `ls`, `find`, or `rg --files` instead of Glob. Example: to list GitHub Actions workflows, use `ls .github/workflows/` rather than a glob pattern.
 
 ## Commands
 You should generally prefer running commands based on local scripts, such as shell script files or npm scripts. That way you'll get the specific version installed for a given project. You almost always should do this instead of calling `npx`.
@@ -150,6 +156,22 @@ You have github access via the github CLI (`gh`). Most of the time, if you get a
 When creating a PR, always assign me unless told otherwise: `gh pr create --assignee jpulec`.
 
 When the PR is for work tracked in Linear, reference the issue (e.g. `Fixes CRE-123`) in the title or description so Linear auto-links and closes it on merge — see Task Tracking (Linear).
+
+### GitHub API pagination
+
+`gh api` list endpoints (secrets, environments, PRs, issues, etc.) default to
+**30 results per page** and silently truncate. Always pass `--paginate` to
+auto-follow all pages, or `--field per_page=100` to raise the page size for a
+single fetch. Without this, list comparisons and diffs will be wrong on any
+resource with more than 30 items.
+
+```bash
+# correct — fetches all pages
+gh api repos/OWNER/REPO/environments/NAME/secrets --paginate
+
+# also acceptable for small lists
+gh api repos/OWNER/REPO/environments/NAME/secrets --field per_page=100
+```
 
 ## AWS
 
@@ -177,6 +199,20 @@ Schema essentials:
 - `message` — `session_id` plus a `data` JSON column; role is at `json_extract(data, '$.role')`.
 - `part` — message content, `data` JSON column with `$.type` (`text`, `reasoning`, `tool`, `patch`, ...); prose lives at `$.text` on `text` parts.
 
+**When searching for a past session, always exclude the current one.** The current session will match any cwd/title/content query and is never the answer. Filter it out with `WHERE s.id != '<current-session-id>'`, or simply verify that `time_updated` is not "now" before returning a result.
+
+**Schema gotcha: `session.cost` is a lifetime running total**, not a per-session-day figure. Summing `session.cost` by session creation date silently undercounts any day where a long-running session (created days/weeks earlier) is still active. To compute daily spend correctly, sum per-message cost bucketed by message time:
+
+```sql
+SELECT date(json_extract(m.data,'$.time')/1000,'unixepoch') AS day,
+       printf('$%.2f', SUM(json_extract(m.data,'$.cost'))) AS spend
+FROM message m
+WHERE json_extract(m.data,'$.role') = 'assistant'
+GROUP BY day ORDER BY day DESC LIMIT 14
+```
+
+Per-message costs sum exactly to `session.cost` with no double-counting.
+
 Typical "when did we discuss X" search:
 
 ```
@@ -198,6 +234,11 @@ Personal config is managed by [chezmoi](https://chezmoi.io) across two source re
 
 - `~/.local/share/griever` (jpulec/griever) — Arch + Hyprland bootstrap.
   Assumes specific packages installed. Touched rarely after machine setup.
+
+**Never use `chezmoi apply --force`.** It is not permitted. If chezmoi reports a
+"changed since last written" conflict, resolve it by editing the live file to
+match source (or vice versa) so the diff is clean, then apply normally without
+`--force`.
 
 When adding new templated values, prefer **`.chezmoidata.toml`** at the
 dotfiles source root for defaults (loaded before templates render — no need
