@@ -109,13 +109,13 @@ if not test -d "$WT_REPO_DIR/$target_worktree"
 end
 
 if test "$move_window" = true
-    hyprctl dispatch movetoworkspace "name:$workspace_name"
+    hyprctl dispatch "hl.dsp.window.move({ workspace = 'name:$workspace_name' })"
     exit 0
 end
 
 set --local current_windows (hyprctl clients -j | jq "[.[] | select(.workspace.name == \"$workspace_name\")] | length")
 
-hyprctl dispatch workspace "name:$workspace_name"
+hyprctl dispatch "hl.dsp.focus({ workspace = 'name:$workspace_name' })"
 
 if test "$current_windows" = "0" -o "$current_windows" = ""
     sleep 0.1
@@ -134,8 +134,8 @@ if test "$current_windows" = "0" -o "$current_windows" = ""
             end
         end
 
-        hyprctl dispatch exec "footclient $HOME/.local/bin/wt-workspace-create $repo_name $target_worktree $default_branch"
+        hyprctl dispatch "hl.dsp.exec_cmd([[footclient $HOME/.local/bin/wt-workspace-create $repo_name $target_worktree $default_branch]])"
     else
-        hyprctl dispatch exec "footclient --working-directory='$WT_REPO_DIR/$target_worktree'"
+        hyprctl dispatch "hl.dsp.exec_cmd([[footclient --working-directory='$WT_REPO_DIR/$target_worktree']])"
     end
 end

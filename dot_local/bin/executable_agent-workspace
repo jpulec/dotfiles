@@ -1,0 +1,154 @@
+#!/usr/bin/env fish
+# Agent workspace switcher for Hyprland.
+#
+# Usage: agent-workspace [--move] [--refresh-cache] [agent-name]
+#   --move           Move current window to the selected agent workspace instead of switching
+#   --refresh-cache  Re-fetch the agent list from skydive and exit
+#   agent-name       Optional; matched case-insensitively against agent names. Errors if
+#                    the name is ambiguous. If absent, prompts via walker.
+#
+# The agent list comes from `skydive agents list` (active skydive workspace), cached in
+# ~/.cache/agent-workspace/agents.tsv (id<TAB>name<TAB>model). The cache is served
+# immediately and refreshed in the background when older than $max_age_hours; only the
+# very first run blocks on a fetch.
+# Selecting an agent switches to workspace "name:<slugified-agent-name>" and, when the
+# workspace is empty, spawns `footclient -e skydive chat --agent <id>`. Agents are
+# addressed by id because names are not unique in the skydive workspace.
+
+set cache_dir "$HOME/.cache/agent-workspace"
+set cache_file "$cache_dir/agents.tsv"
+set max_age_hours 6
+
+function fetch_agents
+    set --local tmp_file (mktemp "$cache_dir/agents.XXXXXX")
+    set --local cursor ""
+    while true
+        set --local page
+        if test -z "$cursor"
+            set page (skydive agents list --json --limit 100 2>/dev/null | string collect)
+        else
+            set page (skydive agents list --json --limit 100 --cursor "$cursor" 2>/dev/null | string collect)
+        end
+        if test -z "$page"
+            rm -f "$tmp_file"
+            return 1
+        end
+        echo $page | jq --raw-output '.agents[] | [.id, .name, .model // ""] | @tsv' >>"$tmp_file"
+        set cursor (echo $page | jq --raw-output '.nextCursor // empty')
+        if test -z "$cursor"
+            break
+        end
+    end
+    mv "$tmp_file" "$cache_file"
+end
+
+# Unique match: prints id and name, returns 0. No match: returns 1. Ambiguous: returns 2.
+function lookup_by_name --argument-names query
+    set --local matches
+    for line in $lines
+        set --local parts (string split \t -- $line)
+        if string match --quiet --ignore-case -- "$query" "$parts[2]"
+            set --append matches $parts[1] $parts[2]
+        end
+    end
+    if test (count $matches) -eq 0
+        return 1
+    else if test (count $matches) -gt 2
+        return 2
+    end
+    printf '%s\n' $matches
+end
+
+argparse move refresh-cache -- $argv
+or exit 1
+
+mkdir -p "$cache_dir"
+
+if set --query _flag_refresh_cache
+    fetch_agents
+    exit $status
+end
+
+if not test -s "$cache_file"
+    notify-send "agent-workspace" "Fetching agent list from skydive..."
+    if not fetch_agents
+        notify-send "agent-workspace" "Failed to fetch agents from skydive"
+        exit 1
+    end
+else if test (math (date +%s) - (stat --format %Y "$cache_file")) -gt (math $max_age_hours \* 3600)
+    "$HOME/.local/bin/agent-workspace" --refresh-cache >/dev/null 2>&1 &
+    disown
+end
+
+set lines (cat "$cache_file")
+
+set --local target_id ""
+set --local target_name ""
+
+if test -n "$argv[1]"
+    set --local found (lookup_by_name "$argv[1]")
+    switch $status
+        case 1
+            notify-send "agent-workspace" "No agent named '$argv[1]' in cache (try agent-workspace --refresh-cache)"
+            exit 1
+        case 2
+            notify-send "agent-workspace" "Multiple agents named '$argv[1]' - pick one via the walker menu"
+            exit 1
+    end
+    set target_id $found[1]
+    set target_name $found[2]
+else
+    set --local display
+    for line in $lines
+        set --local parts (string split \t -- $line)
+        set --local model (string replace --regex '^.*/' '' -- "$parts[3]")
+        if test -z "$model"
+            set model "-"
+        end
+        set --append display "$parts[2] | $model | $parts[1]"
+    end
+
+    set --local selection (printf '%s\n' $display | walker --dmenu --placeholder "Select agent")
+    if test -z "$selection"
+        exit 0
+    end
+
+    if string match --quiet '* | *' -- $selection
+        set target_name (string replace --regex ' \| [^|]* \| [^|]*$' '' -- $selection)
+        set target_id (string replace --regex '^.* \| ' '' -- $selection)
+    else
+        # Free-typed text: treat it as a name lookup.
+        set --local found (lookup_by_name "$selection")
+        switch $status
+            case 1
+                notify-send "agent-workspace" "No agent named '$selection' in cache (try agent-workspace --refresh-cache)"
+                exit 1
+            case 2
+                notify-send "agent-workspace" "Multiple agents named '$selection' - pick one via the walker menu"
+                exit 1
+        end
+        set target_id $found[1]
+        set target_name $found[2]
+    end
+end
+
+set --local workspace_name (string lower -- $target_name | string replace --regex --all '[^a-z0-9]+' '-' | string trim --chars '-')
+
+if set --query _flag_move
+    hyprctl dispatch "hl.dsp.window.move({ workspace = 'name:$workspace_name' })"
+    exit 0
+end
+
+set --local current_windows (hyprctl clients -j | jq "[.[] | select(.workspace.name == \"$workspace_name\")] | length")
+
+hyprctl dispatch "hl.dsp.focus({ workspace = 'name:$workspace_name' })"
+
+if test "$current_windows" = "0" -o -z "$current_windows"
+    # Skip our spawn if a (legacy) on-created-empty rule already spawns for this
+    # workspace; those runtime rules persist until the next Hyprland restart.
+    set --local rule_spawns (hyprctl workspacerules -j | jq --arg ws "name:$workspace_name" '[.[] | select(.workspaceString == $ws and ((.onCreatedEmpty // "") != ""))] | length')
+    if test "$rule_spawns" = "0" -o -z "$rule_spawns"
+        sleep 0.1
+        hyprctl dispatch "hl.dsp.exec_cmd('footclient -e skydive chat --agent $target_id')"
+    end
+end
