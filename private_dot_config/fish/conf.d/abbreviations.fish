@@ -86,6 +86,19 @@ abbr --add l ls -CF
 
 abbr --add oc opencode attach http://localhost:4096 --dir=.
 
+# Skydive abbreviations. `sd` goes straight to the chat TUI (the daily entry
+# point, mirroring `oc`), so admin subcommands (auth/keys/secrets) are typed
+# out in full and tab-complete via completions/skydive.fish.
+abbr --add sd skydive chat
+abbr --add sdp skydive chat -p
+# Straight into a fresh conversation with the linus2 agent (slug; not shown
+# in `agents list`). --new needs skydive-cli >= 0.2.0-beta.630 (absent in
+# stable 0.2.0, where strict arg parsing rejects it).
+abbr --add sdl skydive chat --agent linus2 --new
+abbr --add sda skydive agents list
+abbr --add sdw skydive workspace list
+abbr --add sdws skydive workspace switch
+
 # Chezmoi drift across both sources (dotfiles + griever).
 # The starship prompt nags via `!cz` when either has uncommitted changes;
 # this is the quick command to see what's drifted.

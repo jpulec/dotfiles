@@ -41,6 +41,14 @@ end
 if test -z "$anthropic_key"; or test -z "$openai_key"
     echo "Failed to read API keys from 1Password after $max_attempts attempts." >&2
     echo "Is 1Password desktop running and unlocked? Account: $OP_ACCOUNT" >&2
+    # Surface the stall on the desktop: otherwise the service restart-loops
+    # journal-only until 1Password is unlocked (2026-07-19: down ~2h unnoticed
+    # after an S3 resume). The synchronous hint makes each retry cycle replace
+    # the previous notification instead of stacking a new one every ~5 min.
+    notify-send --urgency critical \
+        --hint string:x-canonical-private-synchronous:opencode-1password \
+        "opencode server waiting on 1Password" \
+        "Launch and unlock 1Password to start the opencode server." 2>/dev/null
     exit 1
 end
 

@@ -171,6 +171,13 @@ function M.setup()
 		end,
 	})
 
+	-- Re-assert our lsp/tsgo.lua over nvim-lspconfig's deprecated tsgo->tsc
+	-- shim, whose lsp/tsgo.lua clobbers ours via rtp merge order (same as
+	-- oxlint above) and swaps in a cmd that spawns node_modules/.bin/tsc --
+	-- on TS 5.x that exits 1 at startup ("Client tsgo quit with exit code 1").
+	-- vim.lsp.config() calls outrank all rtp lsp/ files; see lsp/tsgo.lua.
+	vim.lsp.config("tsgo", dofile(vim.fn.stdpath("config") .. "/lsp/tsgo.lua"))
+
 	-- Override lspconfig's graphql defaults to also attach to plain TS/JS files
 	vim.lsp.config("graphql", {
 		filetypes = {

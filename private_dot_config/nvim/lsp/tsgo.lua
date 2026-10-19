@@ -29,6 +29,23 @@ local inlay_hint_preferences = {
 -- one current Mason build everywhere.
 local tsgo_bin = vim.fn.stdpath("data") .. "/mason/bin/tsgo"
 
+-- nvim-lspconfig deprecated its tsgo config into a shim inheriting lsp/tsc.lua
+-- (033492ba), and plugin lsp/ files merge after ours in rtp order, clobbering
+-- this file (same mechanism as the oxlint override in configs.lua). tsc.lua's
+-- cmd *function* resolves <root>/node_modules/.bin/tsc, which on TS 5.x does
+-- not know --lsp: it prints the error to stdout (so lsp.log stays empty) and
+-- exits 1. configs.lua therefore re-applies this table at the vim.lsp.config()
+-- layer, which outranks all rtp lsp/ files. Every key the shim pollutes must
+-- be masked here: cmd, filetypes, root_dir, on_init, and the settings below.
+
+local root_markers = {
+	"tsconfig.json",
+	"jsconfig.json",
+	"package.json",
+	".git",
+	"tsconfig.base.json",
+}
+
 return {
 	cmd = { tsgo_bin, "--lsp", "--stdio" },
 	filetypes = {
@@ -39,15 +56,26 @@ return {
 		"typescriptreact",
 		"typescript.tsx",
 	},
-	root_markers = {
-		"tsconfig.json",
-		"jsconfig.json",
-		"package.json",
-		".git",
-		"tsconfig.base.json",
-	},
+	-- A root_dir function (not root_markers) is required to mask the deno-aware
+	-- root_dir function inherited from tsc.lua -- root_dir always wins over
+	-- root_markers at resolution time.
+	root_dir = function(bufnr, on_dir)
+		-- The nested list gives all markers equal priority: nearest ancestor
+		-- containing any of them. A flat list would search the whole ancestor
+		-- chain per marker in order, letting a stray ~/tsconfig.json hijack
+		-- the root of every project under ~.
+		on_dir(vim.fs.root(bufnr, { root_markers }))
+	end,
+	-- Mask the shim's on_init, which fires vim.deprecate("tsgo", "tsc", ...)
+	-- on every attach.
+	on_init = function() end,
 	settings = {
 		-- "js/ts" wins over both, so set it once instead of duplicating.
-		["js/ts"] = { inlayHints = inlay_hint_preferences },
+		["js/ts"] = {
+			inlayHints = inlay_hint_preferences,
+			-- tsc.lua enables both code lenses; keep pre-shim behavior.
+			referencesCodeLens = { enabled = false },
+			implementationsCodeLens = { enabled = false },
+		},
 	},
 }
