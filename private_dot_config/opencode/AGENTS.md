@@ -54,7 +54,7 @@ Rules of thumb:
 - Planning passes, analysis outputs, and read-only investigations don't warrant an issue on their own — only work that will produce a PR or other tracked deliverable does. If the user says "let's just start," skip the issue and start.
 - Personal config, dotfiles, and tooling tweaks (including changes to these rules) usually don't warrant an issue. Lean toward not asking for that kind of work.
 - One issue per session is the norm. If the session pivots to an unrelated task, repeat the check for the new task.
-- If Linear tools are unavailable, say so and continue without blocking the work.
+- If Linear tools are unavailable, say so and continue without blocking the work. The Linear MCP server is configured globally, so missing `linear_*` tools almost always mean its connection or OAuth failed at session start. Tell me that in one line, along with the fix (`opencode mcp list` to see status, `opencode mcp auth linear` to re-authenticate, then restart the session). If I say Linear is fixed or available, take that as true and re-check. Never read tokens out of `~/.local/share/opencode/mcp-auth.json` (or any credential store) to call the MCP endpoint by hand: that leaks the token into tool output and session logs.
 
 # Coding Preferences
 
@@ -172,6 +172,10 @@ SSH_AUTH_SOCK=~/.1password/agent.sock ssh-add -l   # verify a key is served
 
 `-t service` so the agent outlives the launching shell (see the `uwsm app` unit-type note under `## Hyprland`); `--silent` suppresses the GUI window. After a restart the agent typically serves the unlocked key immediately, without a re-unlock prompt.
 
+# Secrets
+
+Never list, read, or search a live secret store unless I explicitly ask. That covers secret names as well as values: `gh secret list`, `gh api …/secrets`, AWS Secrets Manager/SSM, Doppler, `op`, `env`/`printenv` dumps, and the like. Even a names-only listing is out of bounds, because during incident work an inventory of credentials is itself sensitive. Reason from the code, workflow files, and PR/Linear history instead. If you need to know whether a secret exists or what it's called, ask me.
+
 # Available Tools
 
 You have access to a number of command line tools that you can call such as:
@@ -246,7 +250,7 @@ This machine runs Hyprland's **Lua** config manager (`~/.config/hypr/hyprland.lu
 
 - **`hyprctl keyword` is rejected** (`keyword can't work with non-legacy parsers. Use eval.`). Apply live changes with `hyprctl eval '<lua>'` — e.g. `hyprctl eval 'hl.config({ general = { gaps_in = 5 } })'` or `hyprctl eval 'hl.monitor({ output = "eDP-1", mode = "2256x1504@60", position = "0x0", scale = 1.66 })'`.
 - **`hyprctl dispatch` takes a Lua dispatcher, not the legacy `name args` form.** `hyprctl dispatch workspace 3` fails (it is wrapped as `hl.dispatch(workspace 3)`); write `hyprctl dispatch 'hl.dsp.focus({ workspace = "3" })'`. Legacy selector strings (`name:foo`, `e+1`, `special:x`) are still valid *inside* the table. `hyprctl repl '<lua>'` prints a value (`hyprctl repl 'hl.get_active_window().class'`).
-- `hyprctl reload` (and the auto-reload on any saved `.lua` file) recreates the Lua state: every `hl.monitor`/`hl.workspace_rule`/`hl.on` registration is rebuilt from the files and runtime-only additions are lost. `hotplug.lua` re-derives the dock layout at load time, so a reload self-heals; a plain reload cannot switch managers — `hyprctl reload full-reset` is required to go between `.lua` and `.conf`.
+- `hyprctl reload` (and the auto-reload on any saved `.lua` file) recreates the Lua state: every `hl.monitor`/`hl.workspace_rule`/`hl.on` registration is rebuilt from the files and runtime-only additions are lost. `hotplug.lua` re-derives the dock layout at load time, so a reload self-heals. Hyprland 0.57 removed hyprlang `.conf` support entirely, so there is no other config manager to switch to — don't reach for `hyprctl reload full-reset` (it tears down and recreates the whole config context; the wiki says to avoid it unless really necessary).
 - The authoritative `hl.*` API for the installed version is `/usr/share/hypr/stubs/hl.meta.lua` (and `/usr/share/hypr/hyprland.lua` as the reference config). Prefer it over the wiki when a field or dispatcher name is in doubt — e.g. `hl.dsp.window.bring_to_top` exists but is undocumented.
 - To validate a config change before it touches the session, boot a nested instance against a copy of the tree (`WAYLAND_DISPLAY=… Hyprland --config /tmp/x/hyprland.lua`, detached, with a long `timeout`), then `hyprctl -i <instance> configerrors` / `binds -j` / `workspacerules -j` and exit it with `hyprctl -i <instance> dispatch 'hl.dsp.exit()'`.
 
@@ -340,7 +344,7 @@ When the PR is for work tracked in Linear, reference the issue (e.g. `Fixes CRE-
 
 ### GitHub API pagination
 
-`gh api` list endpoints (secrets, environments, PRs, issues, etc.) default to
+`gh api` list endpoints (PRs, issues, environments, etc.) default to
 **30 results per page** and silently truncate. Always pass `--paginate` to
 auto-follow all pages, or `--method GET --field per_page=100` to raise the page
 size for a single fetch. Without this, list comparisons and diffs will be wrong
@@ -350,14 +354,14 @@ on any resource with more than 30 items.
 to POST (documented in `gh api --help`), so `--field per_page=100` on its own
 POSTs to the list endpoint and fails — or, on an endpoint that accepts POST,
 creates something. Passing the parameter as a query string
-(`...secrets?per_page=100`) is the other safe form.
+(`...pulls?per_page=100`) is the other safe form.
 
 ```bash
 # correct — fetches all pages
-gh api repos/OWNER/REPO/environments/NAME/secrets --paginate
+gh api repos/OWNER/REPO/pulls --paginate
 
 # also acceptable for small lists
-gh api --method GET repos/OWNER/REPO/environments/NAME/secrets --field per_page=100
+gh api --method GET repos/OWNER/REPO/pulls --field per_page=100
 ```
 
 ### Stacked PRs (`gh stack`)
