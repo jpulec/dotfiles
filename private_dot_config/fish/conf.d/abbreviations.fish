@@ -84,7 +84,7 @@ abbr --add ll ls -alF
 abbr --add la ls -A
 abbr --add l ls -CF
 
-abbr --add oc opencode attach http://localhost:4096 --dir=.
+abbr --add oc opencode
 
 # Skydive abbreviations. `sd` goes straight to the chat TUI (the daily entry
 # point, mirroring `oc`), so admin subcommands (auth/keys/secrets) are typed

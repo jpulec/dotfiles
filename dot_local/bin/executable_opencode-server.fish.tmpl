@@ -58,4 +58,12 @@ end
 
 set --local --export ANTHROPIC_API_KEY $anthropic_key
 set --local --export OPENAI_API_KEY $openai_key
-exec opencode serve --port 4096 --hostname 127.0.0.1
+
+# `--service` makes this process the shared background server that every local
+# client (`opencode`, `opencode run`) discovers via
+# ~/.local/state/opencode/service.json, so clients need no --server URL or
+# password. Any client started while we were waiting on 1Password will have
+# auto-spawned its own shared server without these API keys and holding the
+# port; stop it so we can take over.
+opencode service stop >/dev/null 2>&1
+exec opencode serve --service

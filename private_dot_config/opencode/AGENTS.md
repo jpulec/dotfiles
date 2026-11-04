@@ -388,39 +388,44 @@ The opencode sandbox denies `sudo` outright (it is on the permission deny list, 
 
 # Searching Past opencode Sessions
 
-If I ask to find or recall something from a previous opencode session, the canonical store is a SQLite database at `~/.local/share/opencode/opencode.db`. Query it with the built-in CLI rather than raw `sqlite3`:
+If I ask to find or recall something from a previous opencode session, the canonical store is a SQLite database at `~/.local/share/opencode/opencode.db` (`opencode debug paths` prints it). OpenCode 2 has no `opencode db` subcommand, so query it with `sqlite3` in read-only mode — the server holds it open in WAL mode, and a read-only connection is safe alongside it:
 
+```bash
+sqlite3 -readonly -box "file:$HOME/.local/share/opencode/opencode.db?mode=ro" \
+  "SELECT id, title, directory FROM session_v2 ORDER BY time_updated DESC LIMIT 20"
 ```
-opencode db "SELECT id, title, directory FROM session ORDER BY time_updated DESC LIMIT 20" --format json
-```
 
-Schema essentials:
+Schema essentials (OpenCode 2):
 
-- `session` — one row per session: `id`, `slug`, `title`, `directory` (cwd it ran in), `project_id`, `parent_id` (set on subagent sessions), `model`, `cost`, token counts. Timestamps (`time_created`, `time_updated`) are epoch **milliseconds**.
-- `message` — `session_id` plus a `data` JSON column; role is at `json_extract(data, '$.role')`.
-- `part` — message content, `data` JSON column with `$.type` (`text`, `reasoning`, `tool`, `patch`, ...); prose lives at `$.text` on `text` parts.
+- `session_v2` — one row per session: `id`, `slug`, `title`, `directory` (cwd it ran in), `project_id`, `parent_id` (set on subagent sessions), `agent`, `model`, `cost`, `tokens_*` columns. Timestamps (`time_created`, `time_updated`) are epoch **milliseconds**.
+- `session_message` — `session_id`, a `type` column (`user`, `assistant`, `compaction`, `idle`, `synthetic`, ...), `time_created`, and a `data` JSON column. User prose is at `$.text`; assistant output is the `$.content` array of `text`/`reasoning`/`tool` blocks; assistant cost is at `$.cost`.
+- The V1 tables (`session`, `message`, `part`) still exist but stopped updating at the V2 cutover (2026-11-04). V1 history was copied into the V2 tables, so query only the V2 ones.
 
 **When searching for a past session, always exclude the current one.** The current session will match any cwd/title/content query and is never the answer. Filter it out with `WHERE s.id != '<current-session-id>'`, or simply verify that `time_updated` is not "now" before returning a result.
 
-**Schema gotcha: `session.cost` is a lifetime running total**, not a per-session-day figure. Summing `session.cost` by session creation date silently undercounts any day where a long-running session (created days/weeks earlier) is still active. To compute daily spend correctly, sum per-message cost bucketed by message time:
+**Schema gotcha: `session_v2.cost` is a lifetime running total**, not a per-session-day figure. Summing it by session creation date silently undercounts any day where a long-running session (created days/weeks earlier) is still active. To compute daily spend correctly, sum per-message cost bucketed by message time:
 
 ```sql
-SELECT date(json_extract(m.data,'$.time')/1000,'unixepoch') AS day,
-       printf('$%.2f', SUM(json_extract(m.data,'$.cost'))) AS spend
-FROM message m
-WHERE json_extract(m.data,'$.role') = 'assistant'
+SELECT date(time_created/1000,'unixepoch','localtime') AS day,
+       printf('$%.2f', SUM(json_extract(data,'$.cost'))) AS spend
+FROM session_message
+WHERE type = 'assistant'
 GROUP BY day ORDER BY day DESC LIMIT 14
 ```
 
-Per-message costs sum exactly to `session.cost` with no double-counting.
+Per-message costs sum exactly to `session_v2.cost` with no double-counting.
 
-Typical "when did we discuss X" search:
+Typical "when did we discuss X" search (a full-table `LIKE` scan; expect ~15s on this database):
 
+```sql
+SELECT s.title, s.directory, datetime(s.time_updated/1000,'unixepoch') AS updated
+FROM session_message m JOIN session_v2 s ON s.id = m.session_id
+WHERE m.type IN ('user','assistant') AND m.data LIKE '%search term%'
+  AND s.id != '<current-session-id>'
+GROUP BY s.id ORDER BY s.time_updated DESC LIMIT 10
 ```
-opencode db "SELECT s.title, s.directory, datetime(s.time_updated/1000, 'unixepoch') FROM part p JOIN session s ON s.id = p.session_id WHERE p.data LIKE '%search term%' AND json_extract(p.data, '$.type') = 'text' GROUP BY s.id ORDER BY s.time_updated DESC LIMIT 10"
-```
 
-Other useful commands: `opencode session list`, `opencode export <sessionID>` (full session as JSON), `opencode stats` (usage/cost).
+Other useful commands: `opencode session list`, `opencode session export <sessionID>` (full session as JSON), `opencode stats` (usage/cost).
 
 Don't grep `~/.local/share/opencode/storage/` for messages — that's the pre-SQLite JSON tree and is stale except for `session_diff/`.
 

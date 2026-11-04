@@ -12,8 +12,10 @@
 set --local idle_threshold_minutes 30
 
 # Latest session activity in epoch ms, read straight from the local session db
-# so this still works even if the server process itself is wedged.
-set --local last_ms (timeout 30 opencode db "SELECT COALESCE(MAX(time_updated), 0) AS last FROM session" --format json 2>/dev/null | jq -r 'try (.[0].last // 0) catch 0' 2>/dev/null)
+# so this still works even if the server process itself is wedged. V2 sessions
+# live in `session_v2`; the V1 `session` table is no longer updated.
+set --local db (opencode debug paths db 2>/dev/null)
+set --local last_ms (timeout 30 sqlite3 -readonly "$db" "SELECT COALESCE(MAX(time_updated), 0) FROM session_v2" 2>/dev/null)
 
 if test -z "$last_ms"
     echo "opencode-recycle: could not read session activity; skipping to avoid interrupting work." >&2

@@ -1,8 +1,9 @@
 function opencode --description "Run opencode with MCP secrets sourced from 1Password"
-    # `attach` connects to the already-running server (systemd opencode.service),
-    # which spawns the MCP processes itself -- the attach client never uses these
-    # tokens. Skip the op reads so attaching doesn't trigger a 1Password unlock.
-    if test "$argv[1]" = attach
+    # Clients connect to the shared server (systemd opencode.service), which
+    # spawns the MCP processes itself, so these tokens only matter for a private
+    # --standalone server. Skip the op reads otherwise so launching doesn't
+    # trigger a 1Password unlock.
+    if not contains -- --standalone $argv
         command opencode $argv
         return
     end

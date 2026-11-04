@@ -5,7 +5,9 @@ After=default.target
 [Service]
 Type=simple
 ExecStart=%h/.local/bin/opencode-server.fish
-Restart=on-failure
+# `opencode service stop`/`restart` from a client makes this server exit
+# cleanly; always restart so the keyed server takes the shared slot back.
+Restart=always
 RestartSec=2
 # Soft cap so a leaked cgroup gets reclaimed under pressure instead of starving
 # the host. Intentionally not MemoryMax, which would OOM-kill active sessions.

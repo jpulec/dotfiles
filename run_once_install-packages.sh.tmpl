@@ -49,6 +49,7 @@ run_bootstrap() {
       jq \
       man-db \
       neovim \
+      opencode \
       ripgrep \
       tmux \
       tree \
@@ -125,9 +126,9 @@ run_bootstrap() {
         sudo chsh -s "$(which fish)" "$(whoami)"
     fi
 
-    # Install OpenCode
+    # Install OpenCode (Arch gets it from pacman above, so this only runs elsewhere)
     if ! command -v opencode >/dev/null 2>&1 && ! test -x "$HOME/.opencode/bin/opencode"; then
-        curl -fsSL https://opencode.ai/install | bash -s -- --no-modify-path
+        curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path
         # Symlink to a standard PATH location
         sudo ln -sf "$HOME/.opencode/bin/opencode" /usr/local/bin/opencode
     fi
