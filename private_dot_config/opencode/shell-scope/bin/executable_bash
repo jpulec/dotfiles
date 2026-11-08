@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# Stands in for bash in opencode's shell tool (see plugins/shell-scope.ts). It is
+# named "bash" so opencode still parses commands as bash for permission checks.
+# opencode invokes it as `bash -c '<command>'`.
+
+command_text=${2:-}
+command_text=${command_text//[$'\n\t']/ }
+
+exec systemd-run --user --scope --quiet --collect \
+  --description="opencode shell: ${command_text:0:80}" \
+  --property=MemoryHigh=12G \
+  --property=MemoryMax=16G \
+  --property=MemorySwapMax=2G \
+  -- /usr/bin/bash "$@"

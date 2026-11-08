@@ -1,11 +1,17 @@
 import { spawnSync } from "node:child_process"
-import { basename } from "node:path"
+import { accessSync, constants } from "node:fs"
+import { join } from "node:path"
 
 // Runs every agent shell command in its own transient systemd scope, outside
 // opencode.service's cgroup. Without this, a runaway build or test suite counts
 // against the server's memory limits and systemd-oomd kills the whole server and
 // every session with it (2026-11-05: a monorepo `turbo test:unit` took it down
 // with 1848 processes). In its own scope, oomd or MemoryMax kills only that command.
+//
+// The scope is applied by swapping the shell executable for a wrapper rather than
+// rewriting the command: `create.before` runs before opencode's permission scan, so
+// a rewritten command made every prompt see `exec systemd-run ...` and offer
+// "Always allow: exec *", and broke every configured allow rule.
 
 interface ShellCreateBefore {
   command: string
@@ -25,14 +31,15 @@ interface PluginContext {
   }
 }
 
-const SCOPE_PROPERTIES = ["MemoryHigh=12G", "MemoryMax=16G", "MemorySwapMax=2G"]
-const POSIX_SHELLS = new Set(["bash", "sh", "zsh", "dash"])
-const DESCRIPTION_LENGTH = 80
+const SCOPED_BASH = join(import.meta.dirname, "..", "shell-scope", "bin", "bash")
 
-// POSIX single-quoting: the only character that needs escaping inside single
-// quotes is the single quote itself, so this is complete without a dependency.
-function shellQuote(value: string): string {
-  return `'${value.replaceAll("'", `'\\''`)}'`
+function isExecutable(path: string): boolean {
+  try {
+    accessSync(path, constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
 }
 
 function systemdRunWorks(): boolean {
@@ -46,26 +53,12 @@ function systemdRunWorks(): boolean {
 export default {
   id: "jpulec.shell-scope",
   async setup(ctx: PluginContext) {
-    if (process.platform !== "linux" || !systemdRunWorks()) return
+    if (process.platform !== "linux" || !isExecutable(SCOPED_BASH) || !systemdRunWorks()) return
 
     await ctx.shell.hook("create.before", (event) => {
-      if (!POSIX_SHELLS.has(basename(event.shell))) return
-
-      const description = `opencode shell: ${event.command.replaceAll(/\s+/g, " ").slice(0, DESCRIPTION_LENGTH)}`
-      const properties = SCOPE_PROPERTIES.map((property) => `--property=${property}`).join(" ")
-
-      // `exec` plus `--scope` keeps a single PID chain (outer shell -> systemd-run
-      // -> inner shell), so opencode's timeouts, signals, and stdio still reach
-      // the command.
-      event.command = [
-        "exec systemd-run --user --scope --quiet --collect",
-        `--description=${shellQuote(description)}`,
-        properties,
-        "--",
-        shellQuote(event.shell),
-        "-c",
-        shellQuote(event.command),
-      ].join(" ")
+      // The wrapper always execs /usr/bin/bash, so leave other shells untouched.
+      if (event.shell !== "/usr/bin/bash" && event.shell !== "bash") return
+      event.shell = SCOPED_BASH
     })
   },
 }
