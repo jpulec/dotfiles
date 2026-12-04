@@ -1,15 +1,14 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "layout": "stretch",
-  "snapshot": false,
+  "snapshots": false,
   "experimental": {
     "todo": true
   },
-  "provider": {
+  "providers": {
     "ollama": {
-      "npm": "@ai-sdk/openai-compatible",
       "name": "Ollama (local)",
-      "options": {
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "settings": {
         "baseURL": "http://localhost:11434/v1"
       },
       "models": {
@@ -45,117 +44,142 @@
     }
   },
   "mcp": {
-    "sentry": {
-      "type": "remote",
-      "url": "https://mcp.sentry.dev/mcp",
-      "enabled": true
-    },
-    "github": {
-      "type": "local",
-      "command": [
-        "docker",
-        "run",
-        "--interactive",
-        "--rm",
-        "--env",
-        "GITHUB_PERSONAL_ACCESS_TOKEN",
-        "--env",
-        "GITHUB_TOOLSETS",
-        "ghcr.io/github/github-mcp-server"
-      ],
-      "environment": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_PERSONAL_ACCESS_TOKEN}",
-        "GITHUB_TOOLSETS": "context,repos,issues,pull_requests,actions"
+    "servers": {
+      "sentry": {
+        "type": "remote",
+        "url": "https://mcp.sentry.dev/mcp"
       },
-      "enabled": false
-    },
-    "linear": {
-      "type": "remote",
-      "url": "https://mcp.linear.app/mcp",
-      "enabled": true
-    },
-    "cloudwatch": {
-      "type": "local",
-      "command": ["uvx", "awslabs.cloudwatch-mcp-server@0.1.4"],
-      "enabled": false
-    },
-    "clickhouse": {
-      "type": "remote",
-      "url": "https://mcp.clickhouse.cloud/mcp",
-      "enabled": true
-    },
-    "slack": {
-      "type": "local",
-      "command": ["npx", "-y", "slack-mcp-server@1.3.0", "--transport", "stdio"],
-      "environment": {
-        "SLACK_MCP_XOXP_TOKEN": "{env:SLACK_MCP_XOXP_TOKEN}"
+      "github": {
+        "type": "local",
+        "command": [
+          "docker",
+          "run",
+          "--interactive",
+          "--rm",
+          "--env",
+          "GITHUB_PERSONAL_ACCESS_TOKEN",
+          "--env",
+          "GITHUB_TOOLSETS",
+          "ghcr.io/github/github-mcp-server"
+        ],
+        "environment": {
+          "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_PERSONAL_ACCESS_TOKEN}",
+          "GITHUB_TOOLSETS": "context,repos,issues,pull_requests,actions"
+        },
+        "disabled": true
       },
-      "enabled": false
-    },
-    "playwright": {
-      "type": "local",
-      "command": ["npx", "-y", "@playwright/mcp@latest"],
-      "enabled": false
-    },
-    "doppler": {
-      "type": "local",
-      "command": ["npx", "-y", "@dopplerhq/mcp-server@1.0.5", "--read-only"],
-      "enabled": false
-    },
-    "context7": {
-      "type": "local",
-      "command": ["npx", "-y", "@upstash/context7-mcp@3.2.2"],
-      "enabled": false
-    },
-    "chrome-devtools": {
-      "type": "local",
-      "command": ["npx", "-y", "chrome-devtools-mcp@latest"],
-      "enabled": false
-    },
-    "google-sheets": {
-      "type": "local",
-      "command": ["uvx", "mcp-google-sheets@0.6.3"],
-      "environment": {
-        "CREDENTIALS_PATH": "{env:GOOGLE_SHEETS_CREDENTIALS_PATH}",
-        "TOKEN_PATH": "{env:GOOGLE_SHEETS_TOKEN_PATH}"
+      "linear": {
+        "type": "remote",
+        "url": "https://mcp.linear.app/mcp"
       },
-      "enabled": false
-    }
-  },
-  "tools": {
-    "github_*": false,
-    "doppler_*": false
-  },
-  "agent": {
-    "build": {
-      "tools": {
-        "github_*": true,
-        "doppler_*": true
-      }
-    },
-    "plan": {
-      "tools": {
-        "github_*": true,
-        "doppler_*": true
-      }
-    },
-    "local": {
-      "description": "Offline/local agent: core tools only, MCP disabled, for fast local-model inference on CPU.",
-      "mode": "primary",
-      "model": "ollama/llama3.2:3b",
-      "tools": {
-        "sentry_*": false,
-        "github_*": false,
-        "linear_*": false,
-        "cloudwatch_*": false,
-        "clickhouse_*": false,
-        "slack_*": false,
-        "doppler_*": false,
-        "context7_*": false,
-        "google-sheets_*": false,
-        "task": false,
-        "webfetch": false,
-        "websearch": false
+      "cloudwatch": {
+        "type": "local",
+        "command": [
+          "uvx",
+          "awslabs.cloudwatch-mcp-server@0.1.4"
+        ],
+        "disabled": true
+      },
+      "clickhouse": {
+        "type": "remote",
+        "url": "https://mcp.clickhouse.cloud/mcp",
+        "disabled": true
+      },
+      "qawolf": {
+        "type": "remote",
+        "url": "https://app.qawolf.com/api/mcp",
+        "disabled": true
+      },
+      "ramp": {
+        "type": "remote",
+        "url": "https://mcp.ramp.com/mcp",
+        "disabled": true
+      },
+      "slack": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "slack-mcp-server@1.3.0",
+          "--transport",
+          "stdio"
+        ],
+        "environment": {
+          "SLACK_MCP_XOXP_TOKEN": "{env:SLACK_MCP_XOXP_TOKEN}"
+        },
+        "disabled": true
+      },
+      "playwright": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@playwright/mcp@latest"
+        ],
+        "disabled": true
+      },
+      "doppler": {
+        "type": "local",
+        "command": [
+          "sh",
+          "-c",
+          "set -eu; DOPPLER_TOKEN=$(secret-tool lookup service opencode-doppler account opencode-mcp); test -n \"$DOPPLER_TOKEN\"; export DOPPLER_TOKEN; exec npx -y @dopplerhq/mcp-server@1.0.5 --read-only"
+        ],
+        "disabled": true
+      },
+      "context7": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@upstash/context7-mcp@3.2.2"
+        ],
+        "disabled": true
+      },
+      "chrome-devtools": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "chrome-devtools-mcp@latest"
+        ],
+        "disabled": true
+      },
+      "google-sheets": {
+        "type": "local",
+        "command": [
+          "uvx",
+          "mcp-google-sheets@0.6.3"
+        ],
+        "environment": {
+          "CREDENTIALS_PATH": "{env:GOOGLE_SHEETS_CREDENTIALS_PATH}",
+          "TOKEN_PATH": "{env:GOOGLE_SHEETS_TOKEN_PATH}"
+        },
+        "disabled": true
+      },
+      "google-workspace": {
+        "type": "local",
+        "command": [
+          "sh",
+          "-c",
+          "set -eu; export GOOGLE_CLIENT_SECRET_PATH=\"$HOME/.config/opencode/google-sheets-oauth-client.json\"; exec uvx workspace-mcp@2.3.0 --single-user --read-only --tools gmail drive docs sheets"
+        ],
+        "environment": {
+          "USER_GOOGLE_EMAIL": "james@anything.com",
+          "OAUTHLIB_INSECURE_TRANSPORT": "1",
+          "WORKSPACE_MCP_PORT": "8765"
+        },
+        "disabled": true
+      },
+      "intercom": {
+        "type": "remote",
+        "url": "https://mcp.intercom.com/mcp",
+        "disabled": true
+      },
+      "stripe": {
+        "type": "remote",
+        "url": "https://mcp.stripe.com",
+        "disabled": true
       }
     }
   },
@@ -164,83 +188,243 @@
       "disabled": true
     }
   },
-  "permission": {
-    "bash": {
-      "*": "ask",
-      "ast-grep*": "allow",
-      "awk*": "allow",
-      "basename*": "allow",
-      "bun --version": "allow",
-      "bun *": "allow",
-      "cat*": "allow",
-      "chmod *": "allow",
-      "date *": "allow",
-      "diff*": "allow",
-      "docker build*": "allow",
-      "doppler run --project cloudwatch-readonly*": "allow",
-      "du*": "allow",
-      "echo*": "allow",
-      "fastmod*": "allow",
-      "fd*": "allow",
-      "file*": "allow",
-      "find*": "allow",
-      "gh issue view*": "allow",
-      "gh pr checks*": "allow",
-      "gh pr diff*": "allow",
-      "gh pr list*": "allow",
-      "gh pr view*": "allow",
-      "gh release view*": "allow",
-      "gh repo view*": "allow",
-      "gh run list*": "allow",
-      "gh run view*": "allow",
-      "gh search*": "allow",
-      "git add*": "allow",
-      "git blame*": "allow",
-      "git branch --show-current": "allow",
-      "git commit": "allow",
-      "git diff*": "allow",
-      "git log*": "allow",
-      "git ls-files*": "allow",
-      "git ls-tree*": "allow",
-      "git merge-base*": "allow",
-      "git show*": "allow",
-      "git stash list*": "allow",
-      "git status*": "allow",
-      "git symbolic-ref*": "allow",
-      "git worktree list": "allow",
-      "grep*": "allow",
-      "head*": "allow",
-      "hunk session*": "allow",
-      "hunk skill path": "allow",
-      "jq*": "allow",
-      "ls*": "allow",
-      "mkdir*": "allow",
-      "node --version": "allow",
-      "npm --version": "allow",
-      "npm test*": "allow",
-      "npm tsgo*": "allow",
-      "npm turbo*": "allow",
-      "npm view*": "allow",
-      "npx oxlint*": "allow",
-      "pwd*": "allow",
-      "rg*": "allow",
-      "sed*": "allow",
-      "setsid --fork footclient*": "allow",
-      "sg *": "allow",
-      "sort*": "allow",
-      "sudo*": "deny",
-      "tail*": "allow",
-      "time*": "allow",
-      "tmux split-window*": "allow",
-      "tsgo*": "allow",
-      "wc*": "allow",
-      "yarn *": "allow",
-      "uniq*": "allow",
-      "unzip*": "allow"
+  "agents": {
+    "build": {
+      "permissions": [
+        { "action": "github_*", "resource": "*", "effect": "allow" },
+        { "action": "doppler_*", "resource": "*", "effect": "allow" }
+      ]
     },
-    "external_directory": {
-      "*": "ask",
-      "/tmp": "allow"
+    "plan": {
+      "permissions": [
+        { "action": "github_*", "resource": "*", "effect": "allow" },
+        { "action": "doppler_*", "resource": "*", "effect": "allow" }
+      ]
+    },
+    "local": {
+      "model": "ollama/llama3.2:3b",
+      "description": "Offline/local agent: core tools only, MCP disabled, for fast local-model inference on CPU.",
+      "mode": "primary",
+      "permissions": [
+        { "action": "sentry_*", "resource": "*", "effect": "deny" },
+        { "action": "github_*", "resource": "*", "effect": "deny" },
+        { "action": "linear_*", "resource": "*", "effect": "deny" },
+        { "action": "cloudwatch_*", "resource": "*", "effect": "deny" },
+        { "action": "clickhouse_*", "resource": "*", "effect": "deny" },
+        { "action": "slack_*", "resource": "*", "effect": "deny" },
+        { "action": "doppler_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" },
+        { "action": "google-sheets_*", "resource": "*", "effect": "deny" },
+        { "action": "ramp_*", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "webfetch", "resource": "*", "effect": "deny" },
+        { "action": "websearch", "resource": "*", "effect": "deny" }
+      ]
     }
-  }
+  },
+  "permissions": [
+    { "action": "github_*", "resource": "*", "effect": "deny" },
+    { "action": "doppler_*", "resource": "*", "effect": "deny" },
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "ast-grep *", "effect": "allow" },
+    { "action": "shell", "resource": "basename *", "effect": "allow" },
+    { "action": "shell", "resource": "bun --version", "effect": "allow" },
+    { "action": "shell", "resource": "bun test *", "effect": "allow" },
+    { "action": "shell", "resource": "cat *", "effect": "allow" },
+    { "action": "shell", "resource": "chmod +x *", "effect": "allow" },
+    { "action": "shell", "resource": "date *", "effect": "allow" },
+    { "action": "shell", "resource": "diff *", "effect": "allow" },
+    { "action": "shell", "resource": "du *", "effect": "allow" },
+    { "action": "shell", "resource": "echo *", "effect": "allow" },
+    { "action": "shell", "resource": "fastmod *", "effect": "allow" },
+    { "action": "shell", "resource": "fd *", "effect": "allow" },
+    { "action": "shell", "resource": "file *", "effect": "allow" },
+    { "action": "shell", "resource": "find *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr checks *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr diff *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh release view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh repo view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh run list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh run view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh search *", "effect": "allow" },
+    { "action": "shell", "resource": "git add *", "effect": "allow" },
+    { "action": "shell", "resource": "git blame *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch --show-current", "effect": "allow" },
+    { "action": "shell", "resource": "git commit *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git ls-files *", "effect": "allow" },
+    { "action": "shell", "resource": "git ls-tree *", "effect": "allow" },
+    { "action": "shell", "resource": "git merge-base *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "git stash list *", "effect": "allow" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git symbolic-ref *", "effect": "allow" },
+    { "action": "shell", "resource": "git worktree list", "effect": "allow" },
+    { "action": "shell", "resource": "grep *", "effect": "allow" },
+    { "action": "shell", "resource": "head *", "effect": "allow" },
+    { "action": "shell", "resource": "hunk session *", "effect": "allow" },
+    { "action": "shell", "resource": "hunk skill path", "effect": "allow" },
+    { "action": "shell", "resource": "jq *", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "mkdir *", "effect": "allow" },
+    { "action": "shell", "resource": "node --version", "effect": "allow" },
+    { "action": "shell", "resource": "npm --version", "effect": "allow" },
+    { "action": "shell", "resource": "npm test *", "effect": "allow" },
+    { "action": "shell", "resource": "npm view *", "effect": "allow" },
+    { "action": "shell", "resource": "npx oxlint *", "effect": "allow" },
+    { "action": "shell", "resource": "npx tsgo *", "effect": "allow" },
+    { "action": "shell", "resource": "pwd", "effect": "allow" },
+    { "action": "shell", "resource": "rg *", "effect": "allow" },
+    { "action": "shell", "resource": "sort *", "effect": "allow" },
+    { "action": "shell", "resource": "tail *", "effect": "allow" },
+    { "action": "shell", "resource": "tsgo *", "effect": "allow" },
+    { "action": "shell", "resource": "uniq *", "effect": "allow" },
+    { "action": "shell", "resource": "unzip -l *", "effect": "allow" },
+    { "action": "shell", "resource": "unzip -p *", "effect": "allow" },
+    { "action": "shell", "resource": "unzip -Z *", "effect": "allow" },
+    { "action": "shell", "resource": "wc *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn constraints *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn format *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn jest *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn lint *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn lint:check *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn oxfmt *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn oxlint *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn test:ci *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn test:unit *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn tsgo *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn typecheck *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn vitest *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn why *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn workspaces list *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn workspace * build *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn workspace * build:types *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn workspace * lint *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn workspace * test:unit *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn workspace * tsgo *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn workspace * typecheck *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn workspace * vitest *", "effect": "allow" },
+    { "action": "shell", "resource": "[ *", "effect": "allow" },
+    { "action": "shell", "resource": "actionlint *", "effect": "allow" },
+    { "action": "shell", "resource": "awk *", "effect": "allow" },
+    { "action": "shell", "resource": "base64 *", "effect": "allow" },
+    { "action": "shell", "resource": "bash -n *", "effect": "allow" },
+    { "action": "shell", "resource": "busctl get-property *", "effect": "allow" },
+    { "action": "shell", "resource": "busctl introspect *", "effect": "allow" },
+    { "action": "shell", "resource": "busctl --user get-property *", "effect": "allow" },
+    { "action": "shell", "resource": "busctl --user introspect *", "effect": "allow" },
+    { "action": "shell", "resource": "cd *", "effect": "allow" },
+    { "action": "shell", "resource": "chezmoi cat *", "effect": "allow" },
+    { "action": "shell", "resource": "chezmoi diff *", "effect": "allow" },
+    { "action": "shell", "resource": "chezmoi managed *", "effect": "allow" },
+    { "action": "shell", "resource": "chezmoi source-path *", "effect": "allow" },
+    { "action": "shell", "resource": "chezmoi status *", "effect": "allow" },
+    { "action": "shell", "resource": "chezmoi --source ~/.local/share/griever cat *", "effect": "allow" },
+    { "action": "shell", "resource": "chezmoi --source ~/.local/share/griever diff *", "effect": "allow" },
+    { "action": "shell", "resource": "chezmoi --source ~/.local/share/griever managed *", "effect": "allow" },
+    { "action": "shell", "resource": "chezmoi --source ~/.local/share/griever source-path *", "effect": "allow" },
+    { "action": "shell", "resource": "chezmoi --source ~/.local/share/griever status *", "effect": "allow" },
+    { "action": "shell", "resource": "command -v *", "effect": "allow" },
+    { "action": "shell", "resource": "coredumpctl info *", "effect": "allow" },
+    { "action": "shell", "resource": "coredumpctl list *", "effect": "allow" },
+    { "action": "shell", "resource": "cut *", "effect": "allow" },
+    { "action": "shell", "resource": "df *", "effect": "allow" },
+    { "action": "shell", "resource": "export *", "effect": "allow" },
+    { "action": "shell", "resource": "fish --no-execute *", "effect": "allow" },
+    { "action": "shell", "resource": "fish -n *", "effect": "allow" },
+    { "action": "shell", "resource": "fold *", "effect": "allow" },
+    { "action": "shell", "resource": "free *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch --list *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch -a *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch -r *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch -v *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch -vv *", "effect": "allow" },
+    { "action": "shell", "resource": "git fetch *", "effect": "allow" },
+    { "action": "shell", "resource": "git grep *", "effect": "allow" },
+    { "action": "shell", "resource": "git remote -v", "effect": "allow" },
+    { "action": "shell", "resource": "git rev-list *", "effect": "allow" },
+    { "action": "shell", "resource": "git rev-parse *", "effect": "allow" },
+    { "action": "shell", "resource": "hyprctl activewindow *", "effect": "allow" },
+    { "action": "shell", "resource": "hyprctl activeworkspace *", "effect": "allow" },
+    { "action": "shell", "resource": "hyprctl binds *", "effect": "allow" },
+    { "action": "shell", "resource": "hyprctl clients *", "effect": "allow" },
+    { "action": "shell", "resource": "hyprctl configerrors *", "effect": "allow" },
+    { "action": "shell", "resource": "hyprctl devices *", "effect": "allow" },
+    { "action": "shell", "resource": "hyprctl getoption *", "effect": "allow" },
+    { "action": "shell", "resource": "hyprctl layers *", "effect": "allow" },
+    { "action": "shell", "resource": "hyprctl monitors *", "effect": "allow" },
+    { "action": "shell", "resource": "hyprctl version *", "effect": "allow" },
+    { "action": "shell", "resource": "hyprctl workspaces *", "effect": "allow" },
+    { "action": "shell", "resource": "id *", "effect": "allow" },
+    { "action": "shell", "resource": "journalctl *", "effect": "allow" },
+    { "action": "shell", "resource": "paste *", "effect": "allow" },
+    { "action": "shell", "resource": "pgrep *", "effect": "allow" },
+    { "action": "shell", "resource": "printf *", "effect": "allow" },
+    { "action": "shell", "resource": "ps *", "effect": "allow" },
+    { "action": "shell", "resource": "sed *", "effect": "allow" },
+    { "action": "shell", "resource": "seq *", "effect": "allow" },
+    { "action": "shell", "resource": "sleep *", "effect": "allow" },
+    { "action": "shell", "resource": "stat *", "effect": "allow" },
+    { "action": "shell", "resource": "systemctl cat *", "effect": "allow" },
+    { "action": "shell", "resource": "systemctl is-*", "effect": "allow" },
+    { "action": "shell", "resource": "systemctl list-*", "effect": "allow" },
+    { "action": "shell", "resource": "systemctl show *", "effect": "allow" },
+    { "action": "shell", "resource": "systemctl status *", "effect": "allow" },
+    { "action": "shell", "resource": "systemctl --user cat *", "effect": "allow" },
+    { "action": "shell", "resource": "systemctl --user is-*", "effect": "allow" },
+    { "action": "shell", "resource": "systemctl --user list-*", "effect": "allow" },
+    { "action": "shell", "resource": "systemctl --user show *", "effect": "allow" },
+    { "action": "shell", "resource": "systemctl --user status *", "effect": "allow" },
+    { "action": "shell", "resource": "test *", "effect": "allow" },
+    { "action": "shell", "resource": "tr *", "effect": "allow" },
+    { "action": "shell", "resource": "true", "effect": "allow" },
+    { "action": "shell", "resource": "which *", "effect": "allow" },
+    { "action": "shell", "resource": "yarn workspace * dlx *", "effect": "ask" },
+    { "action": "shell", "resource": "yarn workspace * exec *", "effect": "ask" },
+    { "action": "shell", "resource": "yarn workspace * node *", "effect": "ask" },
+    { "action": "shell", "resource": "fd *-x *", "effect": "ask" },
+    { "action": "shell", "resource": "fd *-X *", "effect": "ask" },
+    { "action": "shell", "resource": "fd *--exec*", "effect": "ask" },
+    { "action": "shell", "resource": "find *-delete*", "effect": "ask" },
+    { "action": "shell", "resource": "find *-exec*", "effect": "ask" },
+    { "action": "shell", "resource": "find *-fls*", "effect": "ask" },
+    { "action": "shell", "resource": "find *-fprint*", "effect": "ask" },
+    { "action": "shell", "resource": "find *-ok*", "effect": "ask" },
+    { "action": "shell", "resource": "git *--output*", "effect": "ask" },
+    { "action": "shell", "resource": "git symbolic-ref * refs/*", "effect": "ask" },
+    { "action": "shell", "resource": "git symbolic-ref *-d*", "effect": "ask" },
+    { "action": "shell", "resource": "rg *--pre*", "effect": "ask" },
+    { "action": "shell", "resource": "sort *-o*", "effect": "ask" },
+    { "action": "shell", "resource": "uniq * ?*", "effect": "ask" },
+    { "action": "shell", "resource": "git branch *-c*", "effect": "ask" },
+    { "action": "shell", "resource": "git branch *-C*", "effect": "ask" },
+    { "action": "shell", "resource": "git branch *-d*", "effect": "ask" },
+    { "action": "shell", "resource": "git branch *-D*", "effect": "ask" },
+    { "action": "shell", "resource": "git branch *-m*", "effect": "ask" },
+    { "action": "shell", "resource": "git branch *-M*", "effect": "ask" },
+    { "action": "shell", "resource": "git branch *-u*", "effect": "ask" },
+    { "action": "shell", "resource": "git branch --show-current", "effect": "allow" },
+    { "action": "shell", "resource": "git fetch *:*", "effect": "ask" },
+    { "action": "shell", "resource": "git grep *-O*", "effect": "ask" },
+    { "action": "shell", "resource": "git grep *--open-files-in-pager*", "effect": "ask" },
+    { "action": "shell", "resource": "journalctl *--flush*", "effect": "ask" },
+    { "action": "shell", "resource": "journalctl *--relinquish-var*", "effect": "ask" },
+    { "action": "shell", "resource": "journalctl *--rotate*", "effect": "ask" },
+    { "action": "shell", "resource": "journalctl *--setup-keys*", "effect": "ask" },
+    { "action": "shell", "resource": "journalctl *--sync*", "effect": "ask" },
+    { "action": "shell", "resource": "journalctl *--update-catalog*", "effect": "ask" },
+    { "action": "shell", "resource": "journalctl *--vacuum*", "effect": "ask" },
+    { "action": "shell", "resource": "sed *--in-place*", "effect": "ask" },
+    { "action": "shell", "resource": "sed *-i*", "effect": "ask" },
+    { "action": "shell", "resource": "git commit *--no-verify*", "effect": "deny" },
+    { "action": "shell", "resource": "sudo *", "effect": "deny" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "external_directory", "resource": "/tmp/*", "effect": "allow" },
+    { "action": "linear_delete_*", "resource": "*", "effect": "ask" },
+    { "action": "linear_retire_*", "resource": "*", "effect": "ask" }
+  ]
 }
