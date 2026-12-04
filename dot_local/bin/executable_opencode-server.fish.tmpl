@@ -59,6 +59,14 @@ end
 set --local --export ANTHROPIC_API_KEY $anthropic_key
 set --local --export OPENAI_API_KEY $openai_key
 
+# This server spawns the local MCP processes, which read these via {env:...}
+# interpolation in opencode.json. Optional: a missing item only breaks that MCP.
+set --local github_pat (op read --account $OP_ACCOUNT --no-newline "op://{{ .op_vault }}/OpenCode GitHub MCP/credential" 2>/dev/null)
+test -n "$github_pat"; and set --local --export GITHUB_PERSONAL_ACCESS_TOKEN $github_pat
+
+set --local slack_token (op read --account $OP_ACCOUNT --no-newline "op://{{ .op_vault }}/OpenCode Slack MCP/credential" 2>/dev/null)
+test -n "$slack_token"; and set --local --export SLACK_MCP_XOXP_TOKEN $slack_token
+
 # `--service` makes this process the shared background server that every local
 # client (`opencode`, `opencode run`) discovers via
 # ~/.local/state/opencode/service.json, so clients need no --server URL or
