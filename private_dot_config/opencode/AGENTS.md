@@ -213,11 +213,11 @@ The Glob tool does not traverse hidden directories (any path component starting 
 `hyprctl` requires `HYPRLAND_INSTANCE_SIGNATURE` to be set. The Bash tool's environment does not inherit it when opencode is launched outside a Hyprland session (e.g. from a bare terminal or SSH). If `hyprctl <anything>` returns `HYPRLAND_INSTANCE_SIGNATURE not set! (is hyprland running?)`, discover and export it before retrying:
 
 ```bash
-export HYPRLAND_INSTANCE_SIGNATURE=$(ls -t /run/user/$(id -u)/hypr/ | head -1)
+export HYPRLAND_INSTANCE_SIGNATURE=$(hyprctl instances -j | jq --raw-output 'min_by(.time).instance')
 hyprctl monitors all   # now works
 ```
 
-(`ls -t` picks the newest instance dir, so a stale dir from a crashed Hyprland doesn't win.) Do this as the first step in any task that needs `hyprctl`, rather than letting the first call fail.
+(`hyprctl instances` works without the variable and lists only live instances; `min_by(.time)` picks the login session over a newer nested test instance. Don't take the newest dir under `/run/user/$(id -u)/hypr/` instead: exited instances leave their dirs behind, so the newest one is often dead.) Do this as the first step in any task that needs `hyprctl`, rather than letting the first call fail.
 
 ### GTK/Wayland apps also need `WAYLAND_DISPLAY`
 
@@ -338,7 +338,7 @@ login, retry the original command.
 
 You have github access via the github CLI (`gh`). Most of the time, if you get a github url, it's probably in a private repo and you should use the CLI instead of trying to fetch a github url directly.
 
-When creating a PR, always assign me unless told otherwise: `gh pr create --assignee jpulec`.
+When creating a PR, always open it as a draft and assign me unless told otherwise: `gh pr create --draft --assignee jpulec`. I review every PR myself before anyone else sees it, so a non-draft PR asks for reviewers too early. I'll mark it ready (`gh pr ready`) when it's ready; don't do that yourself unless I ask.
 
 When the PR is for work tracked in Linear, reference the issue (e.g. `Fixes CRE-123`) in the title or description so Linear auto-links and closes it on merge — see Task Tracking (Linear).
 
@@ -374,9 +374,33 @@ When a session involves a chain of code-dependent PRs (where each PR's content i
 
 The AWS CLI (`aws`) is available, but it has no default credentials. You **must** pass `--profile <name>` on every invocation, otherwise the call will fail with a credentials error. If you don't know which profile to use, ask before running the command rather than guessing.
 
+### Least-privileged profile
+
+Pick the least-privileged profile that can do the job. For read-only work (listing resources, queries, status checks) never reach for a mutative profile such as `prod-admin`, and don't `aws sso login` into one either. If no read-only profile fits, or you can't tell which profiles are read-only, ask. Use a mutative profile only when the task itself requires writes (provisioning, updates, deletions), and say so before running the command.
+
 ### AWS SSO token expiry
 
 SSO-backed profiles expire and fail with `Error when retrieving token from sso: Token has expired and refresh failed`. Re-authenticate with `aws sso login --profile <name>` — it needs to open a browser, so first export `WAYLAND_DISPLAY` and `HYPRLAND_INSTANCE_SIGNATURE` (discovery snippets under `## Hyprland`). If the browser does not open, the CLI prints the login URL and suggests `--use-device-code`; use that as a fallback. After login, retry the original command.
+
+### Anyone / Skydive production access (escher repo)
+
+**I have prod access. Don't stop and ask for it.** The escher `investigate-anyone` skill assumes a `default` profile from `aws login`, and Doppler `cloudwatch-readonly` for CloudWatch. Neither exists on this machine, so both fail (`NoCredentials`, `Invalid Auth token`). Use these SSO profiles instead. Both are in the prod account `356503373039`, `us-east-2`:
+
+- **Prod DB (read-only):** `prod-data`, through the skill's bastion script. It opens an SSM port-forward and connects as the read-only `developer` RDS IAM role:
+
+  ```bash
+  ANYONE_AWS_PROFILE=prod-data .agents/skills/investigate-anyone/scripts/db-query.sh "SELECT ..."
+  ```
+
+  `prod-data` has **no** CloudWatch access (`AccessDeniedException` on `StartQuery`).
+- **Flux DB (read-only):** same `prod-data` profile and IAM auth as `developer`. No Doppler credentials are needed, so don't go looking for a Flux `DATABASE_URL`. `db-query.sh` does **not** work for Flux as-is, because it looks up `<prefix>-db` and the Flux instance is named differently. Find the endpoint with `aws rds describe-db-instances --profile prod-data --region us-east-2` (identifiers start with `create-flux-production`), open an `aws ssm start-session --document-name AWS-StartPortForwardingSessionToRemoteHost` port-forward through the same bastion, and connect with an `aws rds generate-db-auth-token --username developer` token.
+- **CloudWatch logs:** `prod-debug`. For example: `aws --profile prod-debug logs start-query --log-group-names /anyone/anyone-production-api /anyone/anyone-production-worker ...`, then poll `get-query-results`. Run `describe-log-groups --log-group-name-prefix /anyone/` to list the groups.
+- Both profiles share the `skydive` SSO session, so one `aws sso login --profile prod-data` covers both.
+- Never use `prod-admin` for investigation.
+- **ClickHouse sandbox logs and E2B metrics** still need Doppler (`anyone-shared-credentials`). If `doppler` says `Invalid Auth token`, ask me to run `doppler login`. Don't let that block the DB and CloudWatch work.
+- **Gotchas:**
+  - Table names come from the `pgTable('...')` string, not the Drizzle export: `secrets_vault`, `secrets_secret`, `sandbox_auth_config`, `account_connection`. Read `apps/anyone/db/src/schema/*.ts` on `origin/anyone`, which is the deployed branch.
+  - The transparent proxy logs only LLM calls, so non-LLM upstream 401s don't show up there.
 
 ## Sandbox Constraints
 
