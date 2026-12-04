@@ -1,0 +1,14 @@
+#!/bin/sh
+# Install npm dependencies for local opencode plugins. OpenCode installs packages
+# for npm-published plugins, but not for local plugin directories.
+# shell-wrapper-guard lockfile hash: {{ include "private_dot_config/opencode/plugins/shell-wrapper-guard/package-lock.json" | sha256sum }}
+
+plugin_dir="$HOME/.config/opencode/plugins/shell-wrapper-guard"
+
+if ! command -v npm >/dev/null 2>&1; then
+    echo "npm not installed, skipping opencode plugin dependencies"
+    exit 0
+fi
+
+npm ci --prefix "$plugin_dir" --omit=dev --no-audit --no-fund --silent \
+    || echo "npm ci failed for $plugin_dir; shell-wrapper-guard will not load until its dependencies install"

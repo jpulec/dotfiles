@@ -1,0 +1,11 @@
+{
+  "name": "shell-wrapper-guard",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "sh-syntax": "0.8.1"
+  }
+}
